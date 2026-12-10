@@ -1,0 +1,255 @@
+﻿<!-- FILE: static/index.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SiteMaster KE | Construction Site Management</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 pb-20">
+
+  <div id="login-view" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-xl shadow-md p-6 space-y-5">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider text-amber-600">SiteMaster KE</span>
+        <h1 class="text-2xl font-bold text-slate-900">Construction Site Login</h1>
+        <p class="text-sm text-slate-500 mt-1">Attendance, Wages & Materials Tracking</p>
+      </div>
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium mb-1">Username</label>
+          <input id="login-username" type="text" value="admin" required class="w-full border rounded-lg px-3 py-2.5 text-base" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Password</label>
+          <input id="login-password" type="password" value="admin123" required class="w-full border rounded-lg px-3 py-2.5 text-base" />
+        </div>
+        <div id="login-error" class="text-sm text-red-600 hidden"></div>
+        <button type="submit" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-semibold py-3 rounded-lg">
+          Sign In
+        </button>
+      </form>
+      <div class="text-xs text-slate-500 bg-slate-50 p-3 rounded-lg space-y-1">
+        <div><strong>Admin:</strong> <code>admin</code> / <code>admin123</code> (All Sites)</div>
+        <div><strong>Site Manager:</strong> <code>manager_nairobi</code> / <code>site123</code> (Kilimani Site)</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="app-shell" class="hidden">
+    <header class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-20 no-print">
+      <div>
+        <div class="font-bold text-base leading-tight">SiteMaster KE</div>
+        <div id="user-badge" class="text-xs text-amber-400"></div>
+      </div>
+      <button onclick="logout()" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg">Logout</button>
+    </header>
+
+    <main class="max-w-5xl mx-auto p-4 space-y-6">
+      <section id="tab-dashboard" class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-xl font-bold">Sites Overview</h2>
+          <button id="btn-new-site" onclick="toggleModal('modal-site')" class="hidden bg-slate-900 text-white text-sm px-3 py-2 rounded-lg font-medium">
+            + Add Site
+          </button>
+        </div>
+        <div id="dashboard-cards" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+        <div class="bg-white rounded-xl shadow-sm p-4">
+          <h3 class="font-semibold text-sm text-slate-700 mb-2">Recent Audit Trail</h3>
+          <div id="audit-list" class="divide-y text-xs text-slate-600"></div>
+        </div>
+      </section>
+
+      <section id="tab-attendance" class="hidden space-y-4">
+        <div class="bg-white rounded-xl shadow-sm p-4 space-y-3">
+          <h2 class="text-xl font-bold">Daily Attendance Sheet</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Site</label>
+              <select id="att-site" onchange="loadAttendanceSheet()" class="w-full border rounded-lg px-3 py-2 bg-white"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Date</label>
+              <input id="att-date" type="date" onchange="loadAttendanceSheet()" class="w-full border rounded-lg px-3 py-2" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">OT Multiplier</label>
+              <input id="att-ot-mult" type="number" step="0.1" value="1.5" class="w-full border rounded-lg px-3 py-2" />
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button onclick="markAllPresent()" class="bg-emerald-100 text-emerald-800 font-semibold text-sm px-3 py-2 rounded-lg">
+              ✓ Mark All Present
+            </button>
+            <button onclick="saveAttendance()" class="bg-amber-600 text-white font-semibold text-sm px-4 py-2 rounded-lg ml-auto">
+              Save Attendance
+            </button>
+          </div>
+        </div>
+        <div id="att-rows" class="space-y-2"></div>
+      </section>
+
+      <section id="tab-employees" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-xl font-bold">Workforce Directory</h2>
+          <div class="flex gap-2">
+            <button onclick="toggleModal('modal-dept')" class="bg-slate-200 text-slate-800 text-sm px-3 py-2 rounded-lg font-medium">+ Dept</button>
+            <button onclick="openEmployeeModal()" class="bg-amber-600 text-white text-sm px-3 py-2 rounded-lg font-semibold">+ Add Worker</button>
+          </div>
+        </div>
+        <div class="bg-white p-3 rounded-xl shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <input id="emp-search" oninput="loadEmployees()" placeholder="Search name or ID..." class="border rounded-lg px-3 py-2 text-sm" />
+          <select id="emp-filter-site" onchange="loadEmployees()" class="border rounded-lg px-3 py-2 text-sm bg-white"></select>
+          <select id="emp-filter-dept" onchange="loadEmployees()" class="border rounded-lg px-3 py-2 text-sm bg-white"></select>
+        </div>
+        <div id="emp-list" class="space-y-2"></div>
+      </section>
+
+      <section id="tab-payroll" class="hidden space-y-4">
+        <div class="bg-white rounded-xl shadow-sm p-4 space-y-3 no-print">
+          <h2 class="text-xl font-bold">Wages & Payroll Reports</h2>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">From</label>
+              <input id="pay-start" type="date" class="w-full border rounded-lg px-2 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">To</label>
+              <input id="pay-end" type="date" class="w-full border rounded-lg px-2 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">Site</label>
+              <select id="pay-site" class="w-full border rounded-lg px-2 py-2 text-sm bg-white"></select>
+            </div>
+            <div class="flex items-end">
+              <button onclick="loadPayrollReport()" class="w-full bg-amber-600 text-white font-semibold py-2 rounded-lg text-sm">Run Report</button>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button onclick="downloadPayroll('csv')" class="bg-slate-800 text-white text-xs px-3 py-2 rounded-lg">Export Excel/CSV</button>
+            <button onclick="downloadPayroll('pdf')" class="bg-slate-800 text-white text-xs px-3 py-2 rounded-lg">Download PDF Pay Sheet</button>
+            <button onclick="window.print()" class="bg-slate-200 text-slate-800 text-xs px-3 py-2 rounded-lg">Print Cash Sheet</button>
+          </div>
+        </div>
+        <div id="payroll-output" class="space-y-4"></div>
+      </section>
+
+      <section id="tab-materials" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-xl font-bold">Materials Inventory</h2>
+          <div class="flex gap-2">
+            <button onclick="toggleModal('modal-material')" class="bg-slate-800 text-white text-sm px-3 py-2 rounded-lg">+ New Material</button>
+            <button onclick="toggleModal('modal-stock-tx')" class="bg-amber-600 text-white text-sm px-3 py-2 rounded-lg font-semibold">Record Stock Move</button>
+          </div>
+        </div>
+        <div id="materials-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      </section>
+    </main>
+
+    <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 flex justify-around py-2 text-xs font-medium z-20 no-print">
+      <button onclick="switchTab('dashboard')" class="nav-btn text-amber-600 font-bold" data-tab="dashboard">Dashboard</button>
+      <button onclick="switchTab('attendance')" class="nav-btn text-slate-600" data-tab="attendance">Attendance</button>
+      <button onclick="switchTab('employees')" class="nav-btn text-slate-600" data-tab="employees">Staff</button>
+      <button onclick="switchTab('payroll')" class="nav-btn text-slate-600" data-tab="payroll">Payroll</button>
+      <button onclick="switchTab('materials')" class="nav-btn text-slate-600" data-tab="materials">Materials</button>
+    </nav>
+  </div>
+
+  <div id="modal-emp" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-30">
+    <form onsubmit="submitEmployeeForm(event)" class="bg-white rounded-xl max-w-md w-full p-5 space-y-3">
+      <h3 id="modal-emp-title" class="font-bold text-lg">Add Worker</h3>
+      <input type="hidden" id="emp-edit-id" />
+      <input id="emp-name" placeholder="Full Name" required class="w-full border rounded-lg px-3 py-2 text-sm" />
+      <input id="emp-nid" placeholder="National ID" required class="w-full border rounded-lg px-3 py-2 text-sm" />
+      <input id="emp-phone" placeholder="Phone (e.g. 0712...)" required class="w-full border rounded-lg px-3 py-2 text-sm" />
+      <input id="emp-role" placeholder="Job Role (e.g. Mason)" required class="w-full border rounded-lg px-3 py-2 text-sm" />
+      <select id="emp-site" onchange="populateModalDepts()" required class="w-full border rounded-lg px-3 py-2 text-sm bg-white"></select>
+      <select id="emp-dept" required class="w-full border rounded-lg px-3 py-2 text-sm bg-white"></select>
+      <input id="emp-wage" type="number" step="1" min="1" placeholder="Daily Wage Rate (KES)" required class="w-full border rounded-lg px-3 py-2 text-sm" />
+      <div>
+        <label class="text-xs text-slate-500">Date Joined / Wage Effective Date</label>
+        <input id="emp-joined" type="date" required class="w-full border rounded-lg px-3 py-2 text-sm" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="toggleModal('modal-emp')" class="px-4 py-2 text-sm bg-slate-100 rounded-lg">Cancel</button>
+        <button type="submit" class="px-4 py-2 text-sm bg-amber-600 text-white font-semibold rounded-lg">Save</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="modal-site" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-30">
+    <form onsubmit="submitSite(event)" class="bg-white rounded-xl max-w-md w-full p-5 space-y-3">
+      <h3 class="font-bold text-lg">Add Construction Site</h3>
+      <input id="site-name" placeholder="Site Name" required class="w-full border rounded-lg px-3 py-2 text-sm" />
+      <input id="site-loc" placeholder="Location" required class="w-full border rounded-lg px-3 py-2 text-sm" />
+      <input id="site-start" type="date" required class="w-full border rounded-lg px-3 py-2 text-sm" />
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="toggleModal('modal-site')" class="px-4 py-2 text-sm bg-slate-100 rounded-lg">Cancel</button>
+        <button type="submit" class="px-4 py-2 text-sm bg-amber-600 text-white font-semibold rounded-lg">Create Site</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="modal-dept" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-30">
+    <form onsubmit="submitDept(event)" class="bg-white rounded-xl max-w-md w-full p-5 space-y-3">
+      <h3 class="font-bold text-lg">Add Department</h3>
+      <select id="dept-site" required class="w-full border rounded-lg px-3 py-2 text-sm bg-white"></select>
+      <input id="dept-name" placeholder="Department Name (e.g. Carpentry)" required class="w-full border rounded-lg px-3 py-2 text-sm" />
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="toggleModal('modal-dept')" class="px-4 py-2 text-sm bg-slate-100 rounded-lg">Cancel</button>
+        <button type="submit" class="px-4 py-2 text-sm bg-amber-600 text-white font-semibold rounded-lg">Add</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="modal-material" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-30">
+    <form onsubmit="submitMaterial(event)" class="bg-white rounded-xl max-w-md w-full p-5 space-y-3">
+      <h3 class="font-bold text-lg">Register Material</h3>
+      <select id="mat-site" required class="w-full border rounded-lg px-3 py-2 text-sm bg-white"></select>
+      <input id="mat-name" placeholder="Material Name (e.g. Simba Cement 50kg)" required class="w-full border rounded-lg px-3 py-2 text-sm" />
+      <select id="mat-unit" class="w-full border rounded-lg px-3 py-2 text-sm bg-white">
+        <option value="bags">bags</option>
+        <option value="tonnes">tonnes</option>
+        <option value="pieces">pieces</option>
+        <option value="litres">litres</option>
+      </select>
+      <input id="mat-stock" type="number" step="0.1" min="0" placeholder="Opening Stock Quantity" required class="w-full border rounded-lg px-3 py-2 text-sm" />
+      <input id="mat-reorder" type="number" step="0.1" min="0" placeholder="Reorder Alert Level" required class="w-full border rounded-lg px-3 py-2 text-sm" />
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="toggleModal('modal-material')" class="px-4 py-2 text-sm bg-slate-100 rounded-lg">Cancel</button>
+        <button type="submit" class="px-4 py-2 text-sm bg-amber-600 text-white font-semibold rounded-lg">Save</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="modal-stock-tx" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-30">
+    <form onsubmit="submitStockTx(event)" class="bg-white rounded-xl max-w-md w-full p-5 space-y-3">
+      <h3 class="font-bold text-lg">Record Stock Movement</h3>
+      <select id="tx-material" required class="w-full border rounded-lg px-3 py-2 text-sm bg-white"></select>
+      <select id="tx-type" class="w-full border rounded-lg px-3 py-2 text-sm bg-white">
+        <option value="issued">Issued (Used on Site)</option>
+        <option value="received">Received (Supplier Delivery)</option>
+        <option value="returned">Returned to Store</option>
+      </select>
+      <input id="tx-qty" type="number" step="0.1" min="0.1" placeholder="Quantity" required class="w-full border rounded-lg px-3 py-2 text-sm" />
+      <input id="tx-date" type="date" required class="w-full border rounded-lg px-3 py-2 text-sm" />
+      <input id="tx-dept" placeholder="Department or Person (e.g. Masonry)" class="w-full border rounded-lg px-3 py-2 text-sm" />
+      <input id="tx-notes" placeholder="Notes (optional)" class="w-full border rounded-lg px-3 py-2 text-sm" />
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="toggleModal('modal-stock-tx')" class="px-4 py-2 text-sm bg-slate-100 rounded-lg">Cancel</button>
+        <button type="submit" class="px-4 py-2 text-sm bg-amber-600 text-white font-semibold rounded-lg">Record</button>
+      </div>
+    </form>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
