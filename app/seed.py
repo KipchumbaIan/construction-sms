@@ -1,4 +1,4 @@
-﻿# FILE: app/seed.py
+# FILE: app/seed.py
 from datetime import date, timedelta
 from sqlalchemy.orm import Session
 from app.models import User, Site, Department, Employee, WageHistory, Attendance, Material, MaterialTransaction
@@ -14,7 +14,7 @@ def seed_initial_data(db: Session):
     db.add_all([s1, s2])
     db.flush()
 
-    admin = User(username="admin", full_name="Ian Kipchumba (Director)", password_hash=hash_password("admin123"), role="admin")
+    admin = User(username="admin", full_name="Grace Wanjiku (Director)", password_hash=hash_password("admin123"), role="admin")
     manager1 = User(username="manager_nairobi", full_name="David Ochieng (Site Eng.)", password_hash=hash_password("site123"), role="site_manager", assigned_sites=[s1])
     db.add_all([admin, manager1])
 

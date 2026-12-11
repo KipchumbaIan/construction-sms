@@ -1,4 +1,4 @@
-﻿# FILE: app/routers/payroll_router.py
+# FILE: app/routers/payroll_router.py
 import io
 import csv
 from datetime import date

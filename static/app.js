@@ -1,5 +1,4 @@
-﻿// FILE: static/app.js
-let token = localStorage.getItem("csms_token") || null;
+﻿let token = localStorage.getItem("csms_token") || null;
 let currentUser = null;
 let sitesCache = [];
 let employeesCache = [];
@@ -183,7 +182,7 @@ async function loadDashboard() {
     cardsEl.innerHTML = data.sites.map(s => {
       const safeName = s.site_name.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
       const removeBtn = currentUser && currentUser.role === "admin"
-        ? `<button onclick="deleteSite(${s.site_id}, '${safeName}')" class="text-xs text-red-600 hover:bg-red-50 border border-red-200 px-2.5 py-1 rounded-lg">Remove</button>`
+        ? `<button type="button" onclick="deleteSite(${s.site_id}, '${safeName}')" class="text-xs font-semibold text-red-600 hover:bg-red-50 border border-red-200 px-2.5 py-1 rounded-lg">Delete Site</button>`
         : "";
       const lowStockBadge = s.low_stock_count > 0
         ? `<div class="mt-2 text-xs bg-red-50 text-red-700 border border-red-200 rounded-lg px-2.5 py-1.5">
@@ -615,4 +614,3 @@ async function submitStockTx(e) {
 if (token) {
   initSession().catch(() => logout());
 }
-

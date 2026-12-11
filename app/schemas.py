@@ -1,4 +1,4 @@
-﻿# FILE: app/schemas.py
+# FILE: app/schemas.py
 from datetime import date
 from typing import Optional, List, Literal
 from pydantic import BaseModel, Field, field_validator

@@ -1,4 +1,4 @@
-﻿# FILE: app/routers/inventory_router.py
+# FILE: app/routers/inventory_router.py
 from datetime import date
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException

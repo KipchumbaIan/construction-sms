@@ -1,4 +1,4 @@
-﻿# FILE: app/routers/attendance_router.py
+# FILE: app/routers/attendance_router.py
 from datetime import date
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
