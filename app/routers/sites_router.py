@@ -1,18 +1,16 @@
 ﻿from datetime import date
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import text
 from sqlalchemy.orm import Session
-from app.database import get_db
+from app.database import get_db, Base
 from app.models import (
     Site,
     Department,
     Employee,
-    WageHistory,
     Attendance,
     Material,
-    MaterialTransaction,
     User,
     AuditLog,
-    user_sites,
 )
 from app.schemas import SiteCreate, DepartmentCreate
 from app.auth import get_current_user, require_admin, get_accessible_site_ids, verify_site_access
@@ -59,21 +57,31 @@ def delete_site(site_id: int, user: User = Depends(require_admin), db: Session =
     site_name = site.name
     emp_ids = [row[0] for row in db.query(Employee.id).filter(Employee.site_id == site_id).all()]
     mat_ids = [row[0] for row in db.query(Material.id).filter(Material.site_id == site_id).all()]
+    dept_ids = [row[0] for row in db.query(Department.id).filter(Department.site_id == site_id).all()]
 
-    db.query(Attendance).filter(Attendance.site_id == site_id).delete(synchronize_session=False)
-    if emp_ids:
-        db.query(WageHistory).filter(WageHistory.employee_id.in_(emp_ids)).delete(synchronize_session=False)
-    db.query(Employee).filter(Employee.site_id == site_id).delete(synchronize_session=False)
+    # Detach site from any site managers via ORM relationship
+    for u in db.query(User).all():
+        if hasattr(u, "assigned_sites") and site in u.assigned_sites:
+            u.assigned_sites.remove(site)
+    db.flush()
 
-    if mat_ids:
-        db.query(MaterialTransaction).filter(MaterialTransaction.material_id.in_(mat_ids)).delete(synchronize_session=False)
-    db.query(Material).filter(Material.site_id == site_id).delete(synchronize_session=False)
+    # Delete rows in reverse dependency order across all SQLAlchemy tables
+    for table in reversed(Base.metadata.sorted_tables):
+        if table.name == Site.__tablename__:
+            continue
+        for col in table.columns:
+            fk_targets = {fk.column.table.name for fk in col.foreign_keys}
+            if Employee.__tablename__ in fk_targets and emp_ids:
+                db.execute(table.delete().where(col.in_(emp_ids)))
+            elif Material.__tablename__ in fk_targets and mat_ids:
+                db.execute(table.delete().where(col.in_(mat_ids)))
+            elif Department.__tablename__ in fk_targets and dept_ids:
+                db.execute(table.delete().where(col.in_(dept_ids)))
+            elif Site.__tablename__ in fk_targets:
+                db.execute(table.delete().where(col == site_id))
 
-    db.query(Department).filter(Department.site_id == site_id).delete(synchronize_session=False)
-    db.execute(user_sites.delete().where(user_sites.c.site_id == site_id))
-
-    db.delete(site)
-    log_audit(db, user.username, "SITE_REMOVED", "site", site_id, f"Deleted site {site_name} and its site records")
+    db.execute(Site.__table__.delete().where(Site.__table__.c.id == site_id))
+    log_audit(db, user.username, "SITE_REMOVED", "site", site_id, f"Deleted site {site_name} and all linked records")
     db.commit()
     return {"status": "removed", "id": site_id}
 
