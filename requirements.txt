@@ -8,3 +8,4 @@ bcrypt
 python-multipart
 fpdf2
 openpyxl
+psycopg2-binary

@@ -1,9 +1,19 @@
-﻿# FILE: app/routers/sites_router.py
-from datetime import date
+﻿from datetime import date
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.models import Site, Department, Employee, Attendance, Material, User, AuditLog
+from app.models import (
+    Site,
+    Department,
+    Employee,
+    WageHistory,
+    Attendance,
+    Material,
+    MaterialTransaction,
+    User,
+    AuditLog,
+    user_sites,
+)
 from app.schemas import SiteCreate, DepartmentCreate
 from app.auth import get_current_user, require_admin, get_accessible_site_ids, verify_site_access
 from app.audit import log_audit
@@ -34,7 +44,6 @@ def create_site(payload: SiteCreate, user: User = Depends(require_admin), db: Se
     site = Site(**payload.model_dump())
     db.add(site)
     db.flush()
-    # Auto-create a default General department so workers can be assigned right away
     db.add(Department(name="General", site_id=site.id))
     log_audit(db, user.username, "SITE_CREATED", "site", site.id, f"Added site {site.name} ({site.location})")
     db.commit()
@@ -47,26 +56,24 @@ def delete_site(site_id: int, user: User = Depends(require_admin), db: Session =
     if not site:
         raise HTTPException(status_code=404, detail="Site not found")
 
-    active_workers = db.query(Employee).filter(Employee.site_id == site_id, Employee.status == "active").count()
-    if active_workers > 0:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Cannot remove site with {active_workers} active worker(s). Transfer or remove them first.",
-        )
-
-    has_history = (
-        db.query(Employee).filter(Employee.site_id == site_id).count() > 0
-        or db.query(Attendance).filter(Attendance.site_id == site_id).count() > 0
-    )
-    if has_history:
-        raise HTTPException(
-            status_code=400,
-            detail="Cannot delete site with historical attendance/payroll records. Mark it completed instead.",
-        )
-
     site_name = site.name
+    emp_ids = [row[0] for row in db.query(Employee.id).filter(Employee.site_id == site_id).all()]
+    mat_ids = [row[0] for row in db.query(Material.id).filter(Material.site_id == site_id).all()]
+
+    db.query(Attendance).filter(Attendance.site_id == site_id).delete(synchronize_session=False)
+    if emp_ids:
+        db.query(WageHistory).filter(WageHistory.employee_id.in_(emp_ids)).delete(synchronize_session=False)
+    db.query(Employee).filter(Employee.site_id == site_id).delete(synchronize_session=False)
+
+    if mat_ids:
+        db.query(MaterialTransaction).filter(MaterialTransaction.material_id.in_(mat_ids)).delete(synchronize_session=False)
+    db.query(Material).filter(Material.site_id == site_id).delete(synchronize_session=False)
+
+    db.query(Department).filter(Department.site_id == site_id).delete(synchronize_session=False)
+    db.execute(user_sites.delete().where(user_sites.c.site_id == site_id))
+
     db.delete(site)
-    log_audit(db, user.username, "SITE_REMOVED", "site", site_id, f"Removed site {site_name}")
+    log_audit(db, user.username, "SITE_REMOVED", "site", site_id, f"Deleted site {site_name} and its site records")
     db.commit()
     return {"status": "removed", "id": site_id}
 

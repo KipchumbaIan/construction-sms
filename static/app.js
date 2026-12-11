@@ -257,7 +257,7 @@ async function submitSite(e) {
 }
 
 async function deleteSite(siteId, siteName) {
-  if (!confirm(`Remove site "${siteName}"? This only works if no active workers or payroll records are attached.`)) {
+  if (!confirm(`Delete site "${siteName}"? This will permanently remove the site along with its workers, attendance, payroll history, and inventory.`)) {
     return;
   }
   try {
@@ -615,3 +615,4 @@ async function submitStockTx(e) {
 if (token) {
   initSession().catch(() => logout());
 }
+
