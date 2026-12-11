@@ -110,7 +110,6 @@ def seed_initial_data(db: Session):
                 daily_wage_rate=w.daily_wage_rate,
                 effective_from=w.date_joined,
                 changed_by="admin",
-                reason="Initial onboarding rate",
             )
         )
 
