@@ -614,3 +614,45 @@ async function submitStockTx(e) {
 if (token) {
   initSession().catch(() => logout());
 }
+const AUTO_REFRESH_MS = 15000;
+let autoRefreshTimer = null;
+let activeTabName = "dashboard";
+
+function isAnyModalOpen() {
+  return Array.from(document.querySelectorAll('[id^="modal-"]')).some(
+    el => !el.classList.contains("hidden")
+  );
+}
+
+async function refreshActiveTab(silent = false) {
+  if (!token || !currentUser || document.hidden || isAnyModalOpen()) return;
+  try {
+    if (activeTabName === "dashboard") await loadDashboard();
+    if (activeTabName === "attendance") await loadAttendanceSheet();
+    if (activeTabName === "employees") await loadEmployees();
+    if (activeTabName === "payroll") await loadPayrollReport();
+    if (activeTabName === "materials") await loadMaterials();
+  } catch (err) {
+    if (!silent) console.warn("Auto-refresh skipped:", err.message);
+  }
+}
+
+function startAutoRefresh() {
+  stopAutoRefresh();
+  autoRefreshTimer = setInterval(() => {
+    refreshActiveTab(true);
+  }, AUTO_REFRESH_MS);
+}
+
+function stopAutoRefresh() {
+  if (autoRefreshTimer) {
+    clearInterval(autoRefreshTimer);
+    autoRefreshTimer = null;
+  }
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && token && currentUser) {
+    refreshActiveTab(true);
+  }
+});
